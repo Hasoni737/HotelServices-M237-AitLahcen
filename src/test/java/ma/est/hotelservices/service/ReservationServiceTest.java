@@ -220,6 +220,39 @@ class ReservationServiceTest {
         assertEquals(1, notificationService.getNotifications().size());
     }
 
+    // ----------------------------------------------------------------- TP3 : corrections de la revue
+
+    @Test
+    @DisplayName("Identifiant reconstruit (autre instance de String) : la réservation est retrouvée")
+    void identifiantReconstruitDoitRetrouverLaReservation() {
+        // Arrange
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+        String idReconstruit = new String("R01");
+
+        // Act
+        Reservation resultat = service.consulter(idReconstruit, "C01", false);
+
+        // Assert
+        assertSame(reservation, resultat);
+    }
+
+    @Test
+    @DisplayName("Annulation par la réception : la notification part vers le client C01, pas vers REC01")
+    void annulationParLaReceptionDoitNotifierLeClient() {
+        // Arrange
+        Reservation reservation = service.reserver(chambre, demande(5, 10, 2), "C01");
+
+        // Act
+        service.annuler(reservation.getId(), "REC01", true);
+
+        // Assert
+        assertAll("notification d'annulation",
+                () -> assertEquals("C01", notificationService.getNotifications().get(1)
+                        .getDestinataire()),
+                () -> assertEquals("Réservation annulée : R01",
+                        notificationService.getNotifications().get(1).getMessage()));
+    }
+
     private Demande demande(int jourArrivee, int jourDepart, int personnes) {
         return new Demande(LocalDate.of(2027, 6, jourArrivee),
                 LocalDate.of(2027, 6, jourDepart), personnes);
