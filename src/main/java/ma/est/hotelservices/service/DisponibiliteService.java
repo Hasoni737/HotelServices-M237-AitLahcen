@@ -8,26 +8,38 @@ import ma.est.hotelservices.modele.Reservation;
 /** Vérifie si une chambre peut accepter une demande. */
 public class DisponibiliteService {
 
+    /**
+     * Indique si la chambre peut accueillir la demande.
+     *
+     * @param chambre la chambre testée (refus si null)
+     * @param demande la demande de séjour (refus si null ou dates incohérentes)
+     * @param reservations les réservations existantes (null est traité comme une liste vide)
+     * @return true si la capacité convient et qu'aucune réservation active ne chevauche
+     */
     public boolean disponible(Chambre chambre, Demande demande,
                               List<Reservation> reservations) {
-        if (chambre == null) {
+        if (!demandeAcceptable(chambre, demande)) {
             return false;
         }
-        if (demande == null) {
+        return aucunConflit(chambre, demande, reservations);
+    }
+
+    private boolean demandeAcceptable(Chambre chambre, Demande demande) {
+        if (chambre == null || demande == null || !demande.datesValides()) {
             return false;
         }
-        if (!demande.datesValides()) {
-            return false;
+        int personnes = demande.getNombrePersonnes();
+        return personnes > 0 && personnes <= chambre.getCapacite();
+    }
+
+    private boolean aucunConflit(Chambre chambre, Demande demande,
+                                 List<Reservation> reservations) {
+        if (reservations == null) {
+            return true;
         }
-        if (demande.getNombrePersonnes() <= 0
-                || demande.getNombrePersonnes() > chambre.getCapacite()) {
-            return false;
-        }
-        if (reservations != null) {
-            for (Reservation reservation : reservations) {
-                if (reservation.estEnConflit(chambre, demande)) {
-                    return false;
-                }
+        for (Reservation reservation : reservations) {
+            if (reservation.estEnConflit(chambre, demande)) {
+                return false;
             }
         }
         return true;
